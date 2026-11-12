@@ -64,6 +64,7 @@ authRouter.post(
   validateBody(forgotPasswordSchema),
   asyncHandler(AuthController.forgotPassword),
 )
+
 authRouter.post(
   '/reset-password',
   recoveryLimiter,
