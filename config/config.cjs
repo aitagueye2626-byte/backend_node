@@ -1,25 +1,48 @@
 // quiet : évite les messages publicitaires de dotenv dans les logs de migration.
 require('dotenv').config({ quiet: true })
 
+// Une DATABASE_URL tronquée ne doit pas faire planter la CLI : on l'ignore et
+// on retombe sur les variables DB_*.
+function parseConnectionUrl(value) {
+  if (!value) return null
+  try {
+    const parsed = new URL(value)
+    const supported = ['postgres:', 'postgresql:', 'mysql:']
+    if (!supported.includes(parsed.protocol) || !parsed.hostname) return null
+    return parsed
+  } catch {
+    return null
+  }
+}
+
+const parsedConnectionUrl = parseConnectionUrl(process.env.DATABASE_URL)
+if (process.env.DATABASE_URL && !parsedConnectionUrl) {
+  console.warn(
+    '[config] DATABASE_URL ignorée car invalide (attendu postgresql://utilisateur:motdepasse@hote:5432/base) : utilisation des variables DB_*.',
+  )
+}
+const rawConnectionUrl = parsedConnectionUrl ? process.env.DATABASE_URL : ''
+
 // Même logique que src/database/sequelize.ts, sinon les migrations viseraient
 // un dialecte différent de celui utilisé par l'API au démarrage.
 function resolveDialect() {
   const forced = process.env.DB_DIALECT
   if (forced === 'postgres' || forced === 'mysql') return forced
 
-  const url = process.env.DATABASE_URL
-  if (url && url.startsWith('postgres')) return 'postgres'
-  if (url && url.startsWith('mysql')) return 'mysql'
+  const protocol = parsedConnectionUrl ? parsedConnectionUrl.protocol : ''
+  if (protocol === 'postgres:' || protocol === 'postgresql:') return 'postgres'
+  if (protocol === 'mysql:') return 'mysql'
 
   return 'mysql'
 }
 
 const dialect = resolveDialect()
-const rawConnectionUrl = process.env.DATABASE_URL || ''
 
 // `sslmode` dans l'URL est interprété par pg-connection-string, qui impose alors
 // une vérification du certificat et ignore dialectOptions. On gère le SSL nous-mêmes.
-const urlRequestsSsl = rawConnectionUrl ? /sslmode=require/.test(rawConnectionUrl) : false
+const urlRequestsSsl = parsedConnectionUrl
+  ? parsedConnectionUrl.searchParams.get('sslmode') === 'require'
+  : false
 const useSsl = process.env.DB_SSL === 'true' || urlRequestsSsl
 
 function withoutSslParams(url) {
