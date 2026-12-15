@@ -163,7 +163,20 @@ async function connectionChecks(): Promise<void> {
       check('Migrations', false, 'table SequelizeMeta absente : lancez npm run db:migrate')
     }
   } catch (error) {
-    check('Connexion', false, error instanceof Error ? error.message : String(error))
+    const message = error instanceof Error ? error.message : String(error)
+    const host = String(target.host)
+    const supabaseIpv6 =
+      /ENETUNREACH|EHOSTUNREACH/i.test(message) &&
+      /\.supabase\.co$/i.test(host) &&
+      !host.includes('pooler')
+
+    check(
+      'Connexion',
+      false,
+      supabaseIpv6
+        ? `${message} → hôte Supabase direct en IPv6 : utilisez le pooler (aws-0-<region>.pooler.supabase.com, port 5432, utilisateur postgres.<project-ref>)`
+        : message,
+    )
   }
 }
 

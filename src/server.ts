@@ -31,11 +31,21 @@ function startupContext(): Record<string, unknown> {
 }
 
 /** Pistes concrètes à afficher avec l'erreur de connexion. */
-function connectionHints(target: Record<string, string | number | boolean>): string {
+function connectionHints(
+  target: Record<string, string | number | boolean>,
+  cause: string,
+): string {
   const host = String(target.host)
   const isLocal = host === '127.0.0.1' || host === 'localhost' || host === '::1'
+  const unreachable = /ENETUNREACH|EHOSTUNREACH|ETIMEDOUT/i.test(cause)
+  const supabaseDirect = /\.supabase\.co$/i.test(host) && !host.includes('pooler')
   const hints: string[] = []
 
+  if (supabaseDirect && unreachable) {
+    hints.push(
+      'Hôte Supabase direct en IPv6 alors que cet hébergeur ne route pas l’IPv6 : prenez la chaîne « Session pooler » du dashboard Supabase et utilisez DB_HOST=aws-0-<region>.pooler.supabase.com, DB_PORT=5432, DB_USER=postgres.<project-ref>.',
+    )
+  }
   if (isLocal && !process.env.DATABASE_URL) {
     hints.push('Aucune base distante configurée : renseignez DATABASE_URL ou les variables DB_*.')
   }
@@ -60,12 +70,11 @@ async function bootstrap(): Promise<void> {
     await connectDatabase()
   } catch (error) {
     const target = databaseTarget()
+    const cause = error instanceof Error ? error.message : String(error)
     throw new Error(
       `Connexion ${dialect} impossible sur ${String(target.host)}:${String(target.port)} (base ${String(
         target.database,
-      )}, source ${String(target.source)}). Cause : ${
-        error instanceof Error ? error.message : String(error)
-      }.${connectionHints(target)}`,
+      )}, source ${String(target.source)}). Cause : ${cause}.${connectionHints(target, cause)}`,
       { cause: error },
     )
   }

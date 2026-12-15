@@ -20,10 +20,15 @@ function startupContext() {
     };
 }
 /** Pistes concrètes à afficher avec l'erreur de connexion. */
-function connectionHints(target) {
+function connectionHints(target, cause) {
     const host = String(target.host);
     const isLocal = host === '127.0.0.1' || host === 'localhost' || host === '::1';
+    const unreachable = /ENETUNREACH|EHOSTUNREACH|ETIMEDOUT/i.test(cause);
+    const supabaseDirect = /\.supabase\.co$/i.test(host) && !host.includes('pooler');
     const hints = [];
+    if (supabaseDirect && unreachable) {
+        hints.push('Hôte Supabase direct en IPv6 alors que cet hébergeur ne route pas l’IPv6 : prenez la chaîne « Session pooler » du dashboard Supabase et utilisez DB_HOST=aws-0-<region>.pooler.supabase.com, DB_PORT=5432, DB_USER=postgres.<project-ref>.');
+    }
     if (isLocal && !process.env.DATABASE_URL) {
         hints.push('Aucune base distante configurée : renseignez DATABASE_URL ou les variables DB_*.');
     }
@@ -46,7 +51,8 @@ async function bootstrap() {
     }
     catch (error) {
         const target = databaseTarget();
-        throw new Error(`Connexion ${dialect} impossible sur ${String(target.host)}:${String(target.port)} (base ${String(target.database)}, source ${String(target.source)}). Cause : ${error instanceof Error ? error.message : String(error)}.${connectionHints(target)}`, { cause: error });
+        const cause = error instanceof Error ? error.message : String(error);
+        throw new Error(`Connexion ${dialect} impossible sur ${String(target.host)}:${String(target.port)} (base ${String(target.database)}, source ${String(target.source)}). Cause : ${cause}.${connectionHints(target, cause)}`, { cause: error });
     }
     if (env.LIVE_FEATURE_ENABLED) {
         const finishExpiredLive = () => {
