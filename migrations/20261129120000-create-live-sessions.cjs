@@ -2,9 +2,16 @@
 
 module.exports = {
   async up(queryInterface, Sequelize) {
+    // PostgreSQL n'a pas de TINYINT : Sequelize l'émet tel quel et la création
+    // échoue. SMALLINT est l'équivalent suffisant pour un marqueur de verrou.
+    const slotType =
+      queryInterface.sequelize.getDialect() === 'postgres'
+        ? Sequelize.SMALLINT
+        : Sequelize.TINYINT.UNSIGNED
+
     await queryInterface.createTable('live_sessions', {
       id: { type: Sequelize.UUID, allowNull: false, primaryKey: true },
-      active_slot: { type: Sequelize.TINYINT.UNSIGNED, allowNull: true, unique: 'live_one_active_uq' },
+      active_slot: { type: slotType, allowNull: true, unique: 'live_one_active_uq' },
       teacher_id: { type: Sequelize.UUID, allowNull: false, references: { model: 'users', key: 'id' }, onDelete: 'RESTRICT', onUpdate: 'CASCADE' },
       course_id: { type: Sequelize.BIGINT.UNSIGNED, allowNull: false, references: { model: 'courses', key: 'id' }, onDelete: 'RESTRICT', onUpdate: 'CASCADE' },
       room_name: { type: Sequelize.STRING(80), allowNull: false, unique: true },
