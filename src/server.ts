@@ -46,6 +46,11 @@ function connectionHints(
       'Hôte Supabase direct en IPv6 alors que cet hébergeur ne route pas l’IPv6 : prenez la chaîne « Session pooler » du dashboard Supabase et utilisez DB_HOST=aws-0-<region>.pooler.supabase.com, DB_PORT=5432, DB_USER=postgres.<project-ref>.',
     )
   }
+  if (/tenant\/user .* not found/i.test(cause)) {
+    hints.push(
+      'Le pooler Supabase ne connaît pas ce projet : la région de DB_HOST n’est pas celle du projet (Connect → Session pooler), ou DB_USER doit valoir postgres.<project-ref>.',
+    )
+  }
   if (isLocal && !process.env.DATABASE_URL) {
     hints.push('Aucune base distante configurée : renseignez DATABASE_URL ou les variables DB_*.')
   }
