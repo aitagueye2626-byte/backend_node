@@ -2,7 +2,7 @@
 
 ## Stack
 
-Node.js 22.12+, TypeScript strict, Express 5, Sequelize 6, MySQL, Zod, JWT, bcryptjs, Nodemailer, Pino, Swagger, Vitest et Supertest.
+Node.js 22.12+, TypeScript strict, Express 5, Sequelize 6, MySQL en local et PostgreSQL en production, Zod, JWT, bcryptjs, Nodemailer, Pino, Swagger, Vitest et Supertest.
 
 ## Installation
 
@@ -76,14 +76,29 @@ AUTH_EXPOSE_DEBUG_TOKENS=true ajoute les tokens à la réponse en développement
 ~~~bash
 npm ci
 npm run build
-NODE_ENV=production npm run db:migrate
-npm prune --omit=dev
+npm run db:migrate
 NODE_ENV=production npm start
 ~~~
 
-TypeScript et `sequelize-cli` sont des dépendances de développement : la compilation et
-les migrations doivent donc précéder `npm prune --omit=dev`. Configurez de vrais secrets
-aléatoires, SMTP et MySQL avant le démarrage.
+TypeScript et `sequelize-cli` font partie des `dependencies` : la compilation et les
+migrations fonctionnent donc même sur une plateforme qui n’installe que les dépendances
+de production (cas de Render).
+
+Variables obligatoires en production : `JWT_ACCESS_SECRET` et `JWT_REFRESH_SECRET`
+(32 caractères minimum, différents et aléatoires), `MAIL_DRIVER=smtp` avec `MAIL_HOST`,
+`MAIL_PORT`, `MAIL_USER`, `MAIL_PASSWORD`, et `AUTH_EXPOSE_DEBUG_TOKENS=false`. Le
+démarrage refuse la configuration sinon, en listant tous les manquements d’un coup.
+
+Connexion à la base, par ordre de priorité : `DB_DIALECT` (`mysql` ou `postgres`), sinon
+le protocole de `DATABASE_URL`, sinon MySQL en développement et PostgreSQL en production.
+Une `DATABASE_URL` Supabase ou Render (`postgres://...?sslmode=require`) suffit à tout
+configurer ; sinon renseignez `DB_HOST`, `DB_PORT`, `DB_NAME`, `DB_USER`, `DB_PASSWORD`
+et `DB_SSL=true` si le serveur impose TLS. Les migrations utilisent exactement la même
+cible que l’API.
+
+Au moindre échec de démarrage, le log `Configuration de démarrage.` rappelle la cible
+retenue (hôte, port, base, SSL, dialecte — jamais les secrets) et la ligne
+`Impossible de démarrer le serveur.` contient désormais le message d’erreur réel.
 
 `npm run build` compile aussi le script de maintenance. `npm run auth:cleanup` reste donc
 disponible après le prune ; `npm run auth:cleanup:dev` est la variante directe avec `tsx`.

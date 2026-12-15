@@ -1,5 +1,8 @@
-import 'dotenv/config'
+import dotenv from 'dotenv'
 import { z } from 'zod'
+
+// quiet : évite les messages publicitaires de dotenv dans les logs de déploiement.
+dotenv.config({ quiet: true })
 
 const booleanString = z
   .enum(['true', 'false'])
@@ -70,22 +73,36 @@ export const env = parsed.data
 
 export function assertSafeProductionConfiguration(): void {
   if (env.NODE_ENV !== 'production') return
+
   const unsafeSecrets = new Set([
     DEVELOPMENT_ACCESS_SECRET,
     DEVELOPMENT_REFRESH_SECRET,
     DOCUMENTED_ACCESS_PLACEHOLDER,
     DOCUMENTED_REFRESH_PLACEHOLDER,
   ])
-  if (unsafeSecrets.has(env.JWT_ACCESS_SECRET) || unsafeSecrets.has(env.JWT_REFRESH_SECRET)) {
-    throw new Error('Les secrets JWT par défaut ou d’exemple sont interdits en production.')
+  // On rassemble tous les manquements : un déploiement raté doit tout révéler
+  // d'un coup au lieu de n'afficher que la première erreur rencontrée.
+  const problems: string[] = []
+
+  if (
+    unsafeSecrets.has(env.JWT_ACCESS_SECRET) ||
+    unsafeSecrets.has(env.JWT_REFRESH_SECRET)
+  ) {
+    problems.push(
+      'JWT_ACCESS_SECRET et JWT_REFRESH_SECRET doivent être définis (plus de 32 caractères, valeurs par défaut interdites).',
+    )
   }
   if (env.JWT_ACCESS_SECRET === env.JWT_REFRESH_SECRET) {
-    throw new Error('Les secrets JWT d’accès et de renouvellement doivent être différents.')
+    problems.push('JWT_ACCESS_SECRET et JWT_REFRESH_SECRET doivent être différents.')
   }
   if (env.AUTH_EXPOSE_DEBUG_TOKENS) {
-    throw new Error('AUTH_EXPOSE_DEBUG_TOKENS doit être false en production.')
+    problems.push('AUTH_EXPOSE_DEBUG_TOKENS doit valoir false.')
   }
   if (env.MAIL_DRIVER !== 'smtp') {
-    throw new Error('MAIL_DRIVER=smtp est obligatoire en production.')
+    problems.push('MAIL_DRIVER doit valoir smtp (MAIL_HOST, MAIL_USER, MAIL_PASSWORD requis).')
+  }
+
+  if (problems.length > 0) {
+    throw new Error(`Configuration de production invalide : ${problems.join(' ')}`)
   }
 }

@@ -2,12 +2,47 @@ import { createServer } from 'node:http'
 import { app } from './app.js'
 import { assertSafeProductionConfiguration, env } from './config/env.js'
 import { logger } from './config/logger.js'
-import { connectDatabase, disconnectDatabase } from './database/sequelize.js'
+import {
+  connectDatabase,
+  databaseTarget,
+  dialect,
+  disconnectDatabase,
+} from './database/sequelize.js'
 import { liveService } from './modules/live/live.service.js'
 
+function startupContext(): Record<string, unknown> {
+  return {
+    nodeEnv: env.NODE_ENV,
+    port: env.PORT,
+    appUrl: env.APP_URL,
+    database: databaseTarget(),
+    mailDriver: env.MAIL_DRIVER,
+    liveEnabled: env.LIVE_FEATURE_ENABLED,
+    // Booléens uniquement : jamais la valeur des secrets.
+    secretsConfigured: {
+      access: Boolean(process.env.JWT_ACCESS_SECRET),
+      refresh: Boolean(process.env.JWT_REFRESH_SECRET),
+    },
+  }
+}
+
 async function bootstrap(): Promise<void> {
+  logger.info(startupContext(), 'Configuration de démarrage.')
   assertSafeProductionConfiguration()
-  await connectDatabase()
+
+  try {
+    await connectDatabase()
+  } catch (error) {
+    const target = databaseTarget()
+    throw new Error(
+      `Connexion ${dialect} impossible sur ${String(target.host)}:${String(target.port)} (base ${String(
+        target.database,
+      )}, source ${String(target.source)}). Cause : ${
+        error instanceof Error ? error.message : String(error)
+      }`,
+      { cause: error },
+    )
+  }
 
   if (env.LIVE_FEATURE_ENABLED) {
     const finishExpiredLive = () => {
