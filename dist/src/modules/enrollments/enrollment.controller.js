@@ -1,7 +1,7 @@
 import { sendSuccess } from '../../shared/api-response.js';
-import { BadRequestError, ValidationError } from '../../shared/errors.js';
+import { ValidationError } from '../../shared/errors.js';
 import { EnrollmentService } from './enrollment.service.js';
-import { enrollCourseSchema, enrollStudentsSchema } from './enrollment.schema.js';
+import { createCourseLearnerSchema, courseLearnerSearchSchema, enrollCourseSchema, enrollExistingLearnerSchema, enrollStudentsSchema } from './enrollment.schema.js';
 const service = new EnrollmentService();
 export const EnrollmentController = {
     async enroll(request, response) {
@@ -13,18 +13,30 @@ export const EnrollmentController = {
     },
     async listEnrollments(request, response) {
         const courseId = Number(request.params.courseId);
-        const enrollments = await service.listEnrollments(courseId);
+        const enrollments = await service.listEnrollments(request.auth, courseId);
         return sendSuccess(response, enrollments, 200);
+    },
+    async listEligibleLearners(request, response) {
+        const courseId = Number(request.params.courseId);
+        const { search } = courseLearnerSearchSchema.parse(request.query);
+        const learners = await service.searchLearnersForCourse(request.auth, courseId, search);
+        return sendSuccess(response, learners, 200);
     },
     async createEnrollment(request, response) {
         const courseId = Number(request.params.courseId);
-        const { userId } = request.body;
-        const adminUserId = request.auth.userId;
-        if (!userId) {
-            throw new BadRequestError('L\'ID de l\'utilisateur est requis.');
-        }
-        const enrollment = await service.enrollUser(courseId, userId);
-        return sendSuccess(response, enrollment, 201);
+        const { userId } = enrollExistingLearnerSchema.parse(request.body);
+        const result = await service.enrollExistingLearner(request.auth, courseId, userId);
+        return sendSuccess(response, result.enrollment, result.created ? 201 : 200);
+    },
+    async createLearner(request, response) {
+        const courseId = Number(request.params.courseId);
+        const input = createCourseLearnerSchema.parse(request.body);
+        const result = await service.createAndEnrollLearner(request.auth, courseId, input);
+        return sendSuccess(response, {
+            user: result.user,
+            courseTitle: result.courseTitle,
+            message: 'Le compte est créé et inscrit au cours. Communique le mot de passe temporaire à l’apprenant.',
+        }, 201);
     },
     async listMyEnrollments(request, response) {
         const userId = request.auth.userId;

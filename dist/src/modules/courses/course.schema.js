@@ -42,7 +42,8 @@ export const createLessonSchema = z.object({
     content: z
         .string()
         .trim()
-        .min(1)
+        .optional()
+        .default('')
         .refine((value) => Buffer.byteLength(value, 'utf8') <= 65_535, {
         message: 'Le contenu ne doit pas dépasser 65 535 octets.',
     }),

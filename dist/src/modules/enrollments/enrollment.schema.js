@@ -1,6 +1,27 @@
 import { z } from 'zod';
+import { emailSchema, passwordSchema } from '../auth/auth.schema.js';
 export const enrollCourseSchema = z.object({
     courseId: z.coerce.number().int().positive(),
+});
+export const enrollExistingLearnerSchema = z.object({
+    userId: z.string().uuid(),
+});
+export const createCourseLearnerSchema = z.object({
+    name: z.string().trim().min(2).max(120),
+    email: emailSchema,
+    password: passwordSchema,
+    password_confirmation: z.string(),
+}).superRefine((data, context) => {
+    if (data.password !== data.password_confirmation) {
+        context.addIssue({
+            code: 'custom',
+            path: ['password_confirmation'],
+            message: 'Les deux mots de passe ne correspondent pas.',
+        });
+    }
+});
+export const courseLearnerSearchSchema = z.object({
+    search: z.string().trim().max(100).optional(),
 });
 const uuidSchema = z.string().regex(/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i);
 const numberSchema = z.coerce.number().int().positive();

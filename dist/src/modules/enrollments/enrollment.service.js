@@ -1,10 +1,17 @@
 import { logger } from '../../config/logger.js';
-import { Op } from 'sequelize';
-import { BadRequestError, ForbiddenError, NotFoundError } from '../../shared/errors.js';
+import { Op, UniqueConstraintError } from 'sequelize';
+import { sequelize } from '../../database/sequelize.js';
+import { hashPassword } from '../../shared/password.js';
+import { BadRequestError, ConflictError, ForbiddenError, NotFoundError } from '../../shared/errors.js';
 import { Enrollment } from '../enrollments/enrollment.model.js';
 import { Course } from '../courses/course.model.js';
 import { User } from '../users/user.model.js';
+const executeTransaction = (callback) => sequelize.transaction(callback);
 export class EnrollmentService {
+    runTransaction;
+    constructor(runTransaction = executeTransaction) {
+        this.runTransaction = runTransaction;
+    }
     async enrollUser(courseId, userId) {
         const course = await Course.findByPk(courseId);
         if (!course) {
@@ -27,7 +34,15 @@ export class EnrollmentService {
         logger.info({ enrollmentId: enrollment.id, courseId, userId }, 'Inscription créée.');
         return enrollment;
     }
-    async listEnrollments(courseId) {
+    async listEnrollments(actor, courseId) {
+        const course = await Course.findByPk(courseId);
+        if (!course) {
+            throw new NotFoundError('Cours introuvable.');
+        }
+        const isOwner = String(course.teacherId) === actor.userId;
+        if (actor.role !== 'admin' && !(actor.role === 'teacher' && isOwner)) {
+            throw new ForbiddenError('Seul l’administrateur ou le formateur responsable du cours peut consulter ses inscriptions.', 'ENROLLMENT_FORBIDDEN');
+        }
         const enrollments = await Enrollment.findAll({
             where: { courseId },
             include: [
@@ -40,6 +55,83 @@ export class EnrollmentService {
             order: [['enrolledAt', 'DESC']],
         });
         return enrollments;
+    }
+    async enrollExistingLearner(actor, courseId, userId) {
+        const course = await this.findManageableCourse(actor, courseId);
+        const learner = await User.findByPk(userId);
+        if (!learner || learner.role !== 'learner') {
+            throw new NotFoundError('Apprenant introuvable.');
+        }
+        const [enrollment, created] = await Enrollment.findOrCreate({
+            where: { userId, courseId },
+            defaults: { userId, courseId, enrolledAt: new Date() },
+        });
+        if (created) {
+            logger.info({ enrollmentId: enrollment.id, courseId, userId, actorId: actor.userId }, 'Apprenant inscrit au cours.');
+        }
+        return { enrollment, created, courseTitle: course.title };
+    }
+    async searchLearnersForCourse(actor, courseId, search = '') {
+        await this.findManageableCourse(actor, courseId);
+        const trimmedSearch = search.trim();
+        return User.findAll({
+            where: {
+                role: 'learner',
+                isActive: true,
+                ...(trimmedSearch
+                    ? {
+                        [Op.or]: [
+                            { name: { [Op.like]: `%${trimmedSearch}%` } },
+                            { email: { [Op.like]: `%${trimmedSearch}%` } },
+                        ],
+                    }
+                    : {}),
+            },
+            attributes: ['id', 'name', 'email'],
+            order: [['name', 'ASC']],
+            limit: 20,
+        });
+    }
+    async createAndEnrollLearner(actor, courseId, input) {
+        const course = await this.findManageableCourse(actor, courseId);
+        const existing = await User.findOne({ where: { email: input.email } });
+        if (existing) {
+            throw new ConflictError('Cette adresse e-mail possède déjà un compte. Recherche l’apprenant existant pour l’inscrire.');
+        }
+        const passwordHash = await hashPassword(input.password);
+        try {
+            const user = await this.runTransaction(async (transaction) => {
+                const duplicate = await User.findOne({ where: { email: input.email }, transaction });
+                if (duplicate) {
+                    throw new ConflictError('Cette adresse e-mail possède déjà un compte. Recherche l’apprenant existant pour l’inscrire.');
+                }
+                const learner = await User.create({
+                    name: input.name,
+                    email: input.email,
+                    passwordHash,
+                    role: 'learner',
+                    isActive: true,
+                    emailVerifiedAt: null,
+                }, { transaction });
+                await Enrollment.create({
+                    userId: learner.id,
+                    courseId,
+                    enrolledAt: new Date(),
+                }, { transaction });
+                return learner;
+            });
+            logger.info({ userId: user.id, courseId, actorId: actor.userId }, 'Nouveau compte apprenant créé et inscrit par un formateur.');
+            return {
+                user: { id: user.id, name: user.name, email: user.email },
+                courseTitle: course.title,
+            };
+        }
+        catch (error) {
+            if (error instanceof UniqueConstraintError) {
+                throw new ConflictError('Cette adresse e-mail possède déjà un compte. Recherche l’apprenant existant pour l’inscrire.');
+            }
+            throw error;
+        }
     }
     async listMyEnrollments(userId) {
         const enrollments = await Enrollment.findAll({
@@ -129,6 +221,16 @@ export class EnrollmentService {
                 unknown.push(value);
         }
         return { ids, unknown };
+    }
+    async findManageableCourse(actor, courseId) {
+        const course = await Course.findByPk(courseId);
+        if (!course)
+            throw new NotFoundError('Cours introuvable.');
+        const isOwner = String(course.teacherId) === actor.userId;
+        if (actor.role !== 'admin' && !(actor.role === 'teacher' && isOwner)) {
+            throw new ForbiddenError('Seul l’administrateur ou le formateur responsable du cours peut gérer ses inscriptions.', 'ENROLLMENT_FORBIDDEN');
+        }
+        return course;
     }
 }
 //# sourceMappingURL=enrollment.service.js.map

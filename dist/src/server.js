@@ -3,9 +3,20 @@ import { app } from './app.js';
 import { assertSafeProductionConfiguration, env } from './config/env.js';
 import { logger } from './config/logger.js';
 import { connectDatabase, disconnectDatabase } from './database/sequelize.js';
+import { liveService } from './modules/live/live.service.js';
 async function bootstrap() {
     assertSafeProductionConfiguration();
     await connectDatabase();
+    if (env.LIVE_FEATURE_ENABLED) {
+        const finishExpiredLive = () => {
+            void liveService.endScheduledLiveIfDue().catch((error) => {
+                logger.error({ error }, 'Impossible de vérifier l’heure de fin du live.');
+            });
+        };
+        finishExpiredLive();
+        const liveEndTimer = setInterval(finishExpiredLive, 10_000);
+        liveEndTimer.unref();
+    }
     const server = createServer(app);
     server.listen(env.PORT, () => {
         logger.info({ port: env.PORT, docs: `${env.APP_URL}/api/docs` }, 'Cours-Alygne Auth API démarrée.');

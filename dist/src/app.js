@@ -1,5 +1,6 @@
 import cors from 'cors';
 import express from 'express';
+import path from 'node:path';
 import helmet from 'helmet';
 import { pinoHttp } from 'pino-http';
 import swaggerUi from 'swagger-ui-express';
@@ -19,6 +20,7 @@ import { demoRouter } from './modules/demo/demo.routes.js';
 import { userRouter } from './modules/users/user.routes.js';
 import { courseRouter } from './modules/courses/course.routes.js';
 import { enrollmentRouter } from './modules/enrollments/enrollment.routes.js';
+import { liveRouter } from './modules/live/live.routes.js';
 import { EnrollmentController } from './modules/enrollments/enrollment.controller.js';
 import { Op } from 'sequelize';
 import { CourseRepository } from './modules/courses/course.repository.js';
@@ -30,6 +32,7 @@ initializeModels();
 export const app = express();
 app.disable('x-powered-by');
 app.set('trust proxy', env.TRUST_PROXY);
+const publicDirectory = path.resolve(process.cwd(), 'public');
 app.use(apiVersion);
 app.use(requestId);
 app.use(pinoHttp({ logger }));
@@ -42,6 +45,7 @@ app.use(createRateLimiter({
     limit: env.RATE_LIMIT_MAX,
     keyGenerator: generalRateLimitKey,
 }));
+app.use(express.static(publicDirectory));
 app.get('/api/health', (_request, response) => sendSuccess(response, {
     status: 'ok',
     uptime_seconds: Math.round(process.uptime()),
@@ -131,12 +135,19 @@ app.get('/test/courses', authenticate, asyncHandler(async (request, response) =>
     });
 }));
 app.post('/test/courses/:id/enrols', authenticate, asyncHandler(EnrollmentController.enrollStudents));
-app.get('/api/docs', swaggerUi.serve, swaggerUi.setup(openApiDocument));
+app.get('/api/docs', (request, response, next) => {
+    if (request.path !== '/api/docs')
+        return next();
+    return response.redirect(308, '/api/docs/');
+});
+app.use('/api/docs', swaggerUi.serve, swaggerUi.setup(openApiDocument));
 app.use('/api/auth', authRouter);
 app.use('/api/users', userRouter);
 app.use('/api/demo', demoRouter);
 app.use('/api/courses', courseRouter);
 app.use('/api/enrollments', enrollmentRouter);
+if (env.LIVE_FEATURE_ENABLED)
+    app.use('/api/live', liveRouter);
 app.use(notFound);
 app.use(errorHandler);
 //# sourceMappingURL=app.js.map
