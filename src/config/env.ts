@@ -141,5 +141,18 @@ export function productionWarnings(): string[] {
     )
   }
 
+  // Diagnostic explicite : sans ces variables, Sequelize retombe silencieusement
+  // sur 127.0.0.1 / cours_alygne_auth, ce qui ne ressemble pas à un oubli.
+  if (!process.env.DATABASE_URL) {
+    const missing = ['DB_HOST', 'DB_PORT', 'DB_NAME', 'DB_USER', 'DB_PASSWORD'].filter(
+      (name) => !process.env[name],
+    )
+    if (missing.length > 0) {
+      warnings.push(
+        `Variables de base de données absentes : ${missing.join(', ')}. La connexion utilise les valeurs par défaut (${env.DB_HOST}:${String(env.DB_PORT ?? 'port du dialecte')} / ${env.DB_NAME}).`,
+      )
+    }
+  }
+
   return warnings
 }
