@@ -26,6 +26,10 @@ module.exports = {
   async down(queryInterface) {
     await queryInterface.removeIndex('courses', 'courses_category_idx')
     await queryInterface.removeColumn('courses', 'category')
-    await queryInterface.sequelize.query(`DROP TYPE IF EXISTS \`enum_courses_category\``)
+    // PostgreSQL conserve le type ENUM après la suppression de la colonne ;
+    // les backticks de la variante historique sont une syntaxe MySQL.
+    if (queryInterface.sequelize.getDialect() === 'postgres') {
+      await queryInterface.sequelize.query('DROP TYPE IF EXISTS "enum_courses_category"')
+    }
   },
 }

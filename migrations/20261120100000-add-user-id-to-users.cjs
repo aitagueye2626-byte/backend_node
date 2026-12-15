@@ -13,15 +13,27 @@ module.exports = {
       })
     }
 
-    await queryInterface.sequelize.query(`
-      UPDATE users u
-      JOIN (
-        SELECT id, ROW_NUMBER() OVER (ORDER BY created_at, id) AS rang
-        FROM users
-        WHERE user_id IS NULL
-      ) numbered ON numbered.id = u.id
-      SET u.user_id = numbered.rang
-    `)
+    // UPDATE ... JOIN est propre à MySQL ; PostgreSQL exige UPDATE ... FROM.
+    const numbered = `
+      SELECT id, ROW_NUMBER() OVER (ORDER BY created_at, id) AS rang
+      FROM users
+      WHERE user_id IS NULL
+    `
+
+    if (queryInterface.sequelize.getDialect() === 'postgres') {
+      await queryInterface.sequelize.query(`
+        UPDATE users AS u
+        SET user_id = numbered.rang
+        FROM (${numbered}) AS numbered
+        WHERE numbered.id = u.id
+      `)
+    } else {
+      await queryInterface.sequelize.query(`
+        UPDATE users u
+        JOIN (${numbered}) numbered ON numbered.id = u.id
+        SET u.user_id = numbered.rang
+      `)
+    }
   },
 
   async down(queryInterface) {
