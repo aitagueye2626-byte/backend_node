@@ -12,14 +12,19 @@ export interface IMailService {
   sendPasswordReset(user: MailRecipient, token: string): Promise<void>
 }
 
+function frontendLink(route: 'verify-email' | 'reset-password', token: string): string {
+  const frontendUrl = env.FRONTEND_URL.replace(/\/+$/, '')
+  return `${frontendUrl}/${route}?token=${encodeURIComponent(token)}`
+}
+
 export class LogMailService implements IMailService {
   async sendEmailVerification(user: MailRecipient, token: string): Promise<void> {
-    const link = `${env.FRONTEND_URL}/verify-email?token=${encodeURIComponent(token)}`
+    const link = frontendLink('verify-email', token)
     logger.info({ email: user.email, link }, '[MAIL LOG] Vérification de l’adresse email')
   }
 
   async sendPasswordReset(user: MailRecipient, token: string): Promise<void> {
-    const link = `${env.FRONTEND_URL}/reset-password?token=${encodeURIComponent(token)}`
+    const link = frontendLink('reset-password', token)
     logger.info({ email: user.email, link }, '[MAIL LOG] Réinitialisation du mot de passe')
   }
 }
@@ -39,7 +44,7 @@ export class SmtpMailService implements IMailService {
   }
 
   async sendEmailVerification(user: MailRecipient, token: string): Promise<void> {
-    const link = `${env.FRONTEND_URL}/verify-email?token=${encodeURIComponent(token)}`
+    const link = frontendLink('verify-email', token)
     await this.transporter.sendMail({
       from: env.MAIL_FROM,
       to: user.email,
@@ -50,7 +55,7 @@ export class SmtpMailService implements IMailService {
   }
 
   async sendPasswordReset(user: MailRecipient, token: string): Promise<void> {
-    const link = `${env.FRONTEND_URL}/reset-password?token=${encodeURIComponent(token)}`
+    const link = frontendLink('reset-password', token)
     await this.transporter.sendMail({
       from: env.MAIL_FROM,
       to: user.email,

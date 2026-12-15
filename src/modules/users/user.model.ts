@@ -12,6 +12,7 @@ export type UserRole = (typeof USER_ROLES)[number]
 
 export class User extends Model<InferAttributes<User>, InferCreationAttributes<User>> {
   declare id: CreationOptional<string>
+  declare userId: CreationOptional<number>
   declare name: string
   declare email: string
   declare passwordHash: string
@@ -30,6 +31,12 @@ export class User extends Model<InferAttributes<User>, InferCreationAttributes<U
     User.init(
       {
         id: { type: DataTypes.UUID, defaultValue: DataTypes.UUIDV4, primaryKey: true },
+        userId: {
+          type: DataTypes.INTEGER.UNSIGNED,
+          allowNull: true,
+          unique: 'users_user_id_uq',
+          field: 'user_id',
+        },
         name: { type: DataTypes.STRING(120), allowNull: false },
         email: { type: DataTypes.STRING(190), allowNull: false, unique: 'users_email_uq' },
         passwordHash: { type: DataTypes.STRING(255), allowNull: false, field: 'password_hash' },
@@ -62,6 +69,7 @@ export class User extends Model<InferAttributes<User>, InferCreationAttributes<U
   toSafeJSON() {
     return {
       id: this.id,
+      user_id: this.userId,
       name: this.name,
       email: this.email,
       role: this.role,

@@ -2,7 +2,8 @@ import type { Request, Response } from 'express'
 import { sendSuccess } from '../../shared/api-response.js'
 import type { UserRole } from './user.model.js'
 import { UserService } from './user.service.js'
-
+import { CourseService } from '../courses/course.service.js'
+const courseService = new CourseService()
 const service = new UserService()
 
 export const UserController = {
@@ -22,6 +23,8 @@ export const UserController = {
       201,
     )
   },
+
+
 
   async index(request: Request, response: Response) {
     const query = request.validated?.query as {
@@ -74,5 +77,13 @@ export const UserController = {
   async securityEvents(request: Request, response: Response) {
     const { id } = request.validated?.params as { id: string }
     return sendSuccess(response, await service.securityEvents(id))
+
   },
+///
+async courses(request: Request, response: Response) {
+  const { id } = request.validated!.params as { id: string }
+  const courses = await courseService.listByTeacher(id)
+
+  return sendSuccess(response, courses)
+}
 }

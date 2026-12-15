@@ -78,6 +78,12 @@ export class AuthService {
       passwordHash: await hashPassword(input.password),
       role: 'learner',
     })
+
+    logger.info(
+      { userId: user.id, name: user.name, message: 'nouveau compte créé' },
+      'Inscription réussie'
+    )
+
     const verificationToken = await this.issueOneTimeToken(
       user.id,
       'verify_email',
@@ -105,12 +111,13 @@ export class AuthService {
     const hash = user?.passwordHash ?? (await dummyPasswordHash)
     const validPassword = await verifyPassword(input.password, hash)
     const now = new Date()
+    const lockMessage = `Ce compte est temporairement verrouillé après plusieurs tentatives. Réessaie après le délai de ${env.LOGIN_LOCK_MINUTES} min.`
 
     if (user?.lockedUntil && user.lockedUntil > now) {
       await this.recordAudit('auth.login.failed', 'failure', user.id, user.email, context, {
         reason: 'locked',
       })
-      throw new TooManyRequestsError('Ce compte est temporairement verrouillé.')
+      throw new TooManyRequestsError(lockMessage)
     }
 
     if (!user || !validPassword || !user.isActive) {
@@ -124,7 +131,7 @@ export class AuthService {
         await this.recordAudit('auth.login.failed', 'failure', user.id, user.email, context, {
           reason: lockedUntil ? 'too_many_attempts' : 'invalid_credentials',
         })
-        if (lockedUntil) throw new TooManyRequestsError('Ce compte est temporairement verrouillé.')
+        if (lockedUntil) throw new TooManyRequestsError(lockMessage)
       } else {
         await this.recordAudit('auth.login.failed', 'failure', user?.id, input.email, context, {
           reason: 'invalid_credentials',

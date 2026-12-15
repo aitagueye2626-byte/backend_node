@@ -1,0 +1,1 @@
+{"version":3,"file":"api-version.js","sourceRoot":"","sources":["../../../src/middlewares/api-version.ts"],"names":[],"mappings":"AACA,OAAO,EAAE,GAAG,EAAE,MAAM,kBAAkB,CAAA;AAGtC,MAAM,CAAC,MAAM,UAAU,GAAmB,CAAC,QAAQ,EAAE,QAAQ,EAAE,IAAI,EAAE,EAAE;IACrE,QAAQ,CAAC,SAAS,CAAC,eAAe,EAAE,GAAG,CAAC,WAAW,CAAC,CAAA;IACpD,IAAI,EAAE,CAAA;AACR,CAAC,CAAA"}

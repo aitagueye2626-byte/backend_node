@@ -27,6 +27,7 @@ npm run dev
 | npm run db:migrate | applique les migrations |
 | npm run db:migrate:undo | annule le dernier lot |
 | npm run db:seed | insère les comptes démo |
+| npm run db:seed:catalog | ajoute les cours de démonstration au catalogue |
 | npm run auth:cleanup | purge les anciennes données après `npm run build` |
 | npm run auth:cleanup:dev | exécute le nettoyage directement en développement |
 
@@ -37,6 +38,10 @@ route → validation/middlewares → controller → service → repository → m
 ~~~
 
 Le contrôleur ne porte pas les règles métier. Les repositories concentrent Sequelize. Les services contrôlent les scénarios d’authentification.
+
+Le catalogue public affiche uniquement les cours publiés. Après avoir exécuté les migrations
+et le seed initial, `npm run db:seed:catalog` ajoute des cours de démonstration avec un module
+et des leçons pour chacun.
 
 ## Variables mail
 
@@ -89,3 +94,10 @@ Le store des limiteurs est en mémoire, ce qui convient à l’atelier et à une
 Avant un déploiement horizontal, utilisez un store partagé comme Redis. Pour une plateforme
 critique, regroupez aussi les mutations multi-tables dans des transactions MySQL et livrez les
 e-mails via une outbox persistante.
+
+
+## Lives vidéo
+
+Le direct utilise LiveKit pour transporter la vidéo et l’audio. Configure `LIVEKIT_URL` (adresse WebSocket `wss://…`), `LIVEKIT_API_KEY` et `LIVEKIT_API_SECRET` dans l’environnement du backend. Les clés secrètes ne doivent jamais être copiées dans React.
+
+La migration `20261129120000-create-live-sessions.cjs` crée la session live unique et les demandes de salle d’attente. Applique les migrations avec `npm run db:migrate`. Le formateur peut démarrer un direct sur un cours publié avec l’un des trois accès : apprenants inscrits, lien public direct ou lien public avec acceptation manuelle.

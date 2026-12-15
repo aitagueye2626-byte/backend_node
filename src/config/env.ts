@@ -24,6 +24,7 @@ const DOCUMENTED_REFRESH_PLACEHOLDER = 'change-this-refresh-secret-with-at-least
 const envSchema = z.object({
   NODE_ENV: z.enum(['development', 'test', 'production']).default('development'),
   PORT: z.coerce.number().int().positive().default(3000),
+  APP_VERSION: z.string().min(1).default('1.0.0'),
   APP_URL: z.url().default('http://localhost:3000'),
   FRONTEND_URL: z.url().default('http://localhost:5173'),
   TRUST_PROXY: trustProxy,
@@ -50,6 +51,10 @@ const envSchema = z.object({
   MAIL_SECURE: booleanString,
   MAIL_USER: optionalString,
   MAIL_PASSWORD: optionalString,
+  LIVE_FEATURE_ENABLED: booleanString,
+  LIVEKIT_URL: optionalString,
+  LIVEKIT_API_KEY: optionalString,
+  LIVEKIT_API_SECRET: optionalString,
   AUTH_EXPOSE_DEBUG_TOKENS: booleanString,
   RATE_LIMIT_WINDOW_MS: z.coerce.number().int().positive().default(60_000),
   RATE_LIMIT_MAX: z.coerce.number().int().positive().default(600),

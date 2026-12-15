@@ -40,7 +40,9 @@ describe('AuthService', () => {
       }),
       context,
     )
+    
   }
+
 
   it('inscrit toujours un learner, hache le mot de passe et envoie une vérification', async () => {
     const result = await register('  AWA@EXAMPLE.COM ')
@@ -87,6 +89,42 @@ describe('AuthService', () => {
     ).rejects.toMatchObject({
       code: 'INVALID_CREDENTIALS',
       message: 'Email ou mot de passe incorrect.',
+    })
+  })
+
+  it('permet à un apprenant non vérifié de se reconnecter après une déconnexion', async () => {
+    await register()
+    const learner = await users.findByEmail('awa@example.com')
+    expect(learner?.emailVerifiedAt).toBeNull()
+
+    const firstLogin = await service.login(
+      { email: 'awa@example.com', password: 'Secret123!' },
+      context,
+    )
+    await service.logout(firstLogin.refresh_token, context)
+
+    await expect(
+      service.login({ email: 'awa@example.com', password: 'Secret123!' }, context),
+    ).resolves.toMatchObject({
+      user: { role: 'learner' },
+      access_token: expect.any(String),
+      refresh_token: expect.any(String),
+    })
+  })
+
+  it('indique la durée du verrouillage après trop de tentatives', async () => {
+    const registered = await register()
+    await users.recordLoginFailure(
+      registered.user.id,
+      5,
+      new Date(Date.now() + 15 * 60_000),
+    )
+
+    await expect(
+      service.login({ email: 'awa@example.com', password: 'Secret123!' }, context),
+    ).rejects.toMatchObject({
+      status: 429,
+      message: expect.stringContaining('Réessaie après le délai de 15 min.'),
     })
   })
 

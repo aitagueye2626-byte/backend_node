@@ -26,6 +26,7 @@ export const AuthController = {
       request.validated?.body as RegisterInput,
       sessionContext(request),
     )
+    response.location(`/api/users/${result.user.id}`)
     return sendSuccess(response, result, 201)
   },
 

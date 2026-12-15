@@ -47,3 +47,9 @@ userRouter.get(
   validateParams(userIdParamsSchema),
   asyncHandler(UserController.securityEvents),
 )
+
+userRouter.get(
+  '/teacher/:id/courses',
+  validateParams(userIdParamsSchema),
+  asyncHandler(UserController.courses),
+)

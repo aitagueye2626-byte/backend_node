@@ -1,8 +1,23 @@
 import request from 'supertest'
 import { describe, expect, it } from 'vitest'
 import { app } from '../app.js'
+import { env } from '../config/env.js'
 
 describe('socle HTTP', () => {
+  it('ajoute X-API-Version à toutes les réponses, y compris les erreurs', async () => {
+    const success = await request(app).get('/api/health').expect(200)
+    expect(success.headers['x-api-version']).toBe(env.APP_VERSION)
+
+    const notFound = await request(app).get('/api/inconnue').expect(404)
+    expect(notFound.headers['x-api-version']).toBe(env.APP_VERSION)
+
+    const invalid = await request(app)
+      .post('/api/auth/register')
+      .send({ name: '', email: 'invalide', password: 'x' })
+      .expect(400)
+    expect(invalid.headers['x-api-version']).toBe(env.APP_VERSION)
+  })
+
   it('répond sur la route de santé', async () => {
     const response = await request(app).get('/api/health').expect(200)
     expect(response.body.success).toBe(true)
