@@ -56,6 +56,9 @@ const envSchema = z.object({
   MAIL_SECURE: booleanString,
   MAIL_USER: optionalString,
   MAIL_PASSWORD: optionalString,
+  // Dérogation explicite : accepter MAIL_DRIVER=log en production. Les e-mails
+  // sont alors seulement journalisés. À retirer dès qu'un vrai SMTP est branché.
+  ALLOW_LOG_MAIL_IN_PRODUCTION: booleanString,
   LIVE_FEATURE_ENABLED: booleanString,
   LIVEKIT_URL: optionalString,
   LIVEKIT_API_KEY: optionalString,
@@ -100,11 +103,43 @@ export function assertSafeProductionConfiguration(): void {
   if (env.AUTH_EXPOSE_DEBUG_TOKENS) {
     problems.push('AUTH_EXPOSE_DEBUG_TOKENS doit valoir false.')
   }
-  if (env.MAIL_DRIVER !== 'smtp') {
-    problems.push('MAIL_DRIVER doit valoir smtp (MAIL_HOST, MAIL_USER, MAIL_PASSWORD requis).')
+  if (env.MAIL_DRIVER !== 'smtp' && !env.ALLOW_LOG_MAIL_IN_PRODUCTION) {
+    problems.push(
+      'MAIL_DRIVER doit valoir smtp (MAIL_HOST, MAIL_PORT, MAIL_USER, MAIL_PASSWORD requis), ou ALLOW_LOG_MAIL_IN_PRODUCTION=true pour démarrer sans envoi réel.',
+    )
   }
 
   if (problems.length > 0) {
     throw new Error(`Configuration de production invalide : ${problems.join(' ')}`)
   }
+}
+
+/** Réglages acceptés mais à corriger : ils ne bloquent pas le démarrage. */
+export function productionWarnings(): string[] {
+  if (env.NODE_ENV !== 'production') return []
+
+  const warnings: string[] = []
+
+  if (env.MAIL_DRIVER !== 'smtp') {
+    warnings.push(
+      'MAIL_DRIVER=log : aucun e-mail ne sera envoyé (vérification de compte et reset de mot de passe seulement journalisés).',
+    )
+  }
+  if (env.APP_URL.includes('localhost')) {
+    warnings.push(
+      `APP_URL vaut ${env.APP_URL} : liens des e-mails et URL Swagger incorrects. Renseignez le domaine public.`,
+    )
+  }
+  if (env.FRONTEND_URL.includes('localhost')) {
+    warnings.push(
+      `FRONTEND_URL vaut ${env.FRONTEND_URL} : le navigateur sera refusé par CORS. Renseignez l'origine du front.`,
+    )
+  }
+  if (env.TRUST_PROXY === false) {
+    warnings.push(
+      'TRUST_PROXY=false derrière le proxy Render : les IP clientes seront celles du proxy (limitation de débit par IP faussée). Utilisez TRUST_PROXY=1.',
+    )
+  }
+
+  return warnings
 }

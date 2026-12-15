@@ -89,6 +89,13 @@ Variables obligatoires en production : `JWT_ACCESS_SECRET` et `JWT_REFRESH_SECRE
 `MAIL_PORT`, `MAIL_USER`, `MAIL_PASSWORD`, et `AUTH_EXPOSE_DEBUG_TOKENS=false`. Le
 démarrage refuse la configuration sinon, en listant tous les manquements d’un coup.
 
+Pour mettre le service en ligne sans SMTP, posez `ALLOW_LOG_MAIL_IN_PRODUCTION=true` :
+le serveur démarre et signale que les e-mails ne partent pas (vérification de compte et
+reset de mot de passe seulement journalisés). Sur Render, renseignez également `APP_URL`
+et `FRONTEND_URL` avec les URLs publiques — sinon les liens des e-mails et le CORS
+restent sur `localhost` — ainsi que `TRUST_PROXY=1` pour que les IP clientes et la
+limitation de débit restent fiables derrière le proxy.
+
 Connexion à la base, par ordre de priorité : `DB_DIALECT` (`mysql` ou `postgres`), sinon
 le protocole de `DATABASE_URL`, sinon MySQL. Le dialecte n’est plus déduit de `NODE_ENV` :
 le projet est écrit pour MySQL (modèles, migrations, seeders) et PostgreSQL s’active

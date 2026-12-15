@@ -47,6 +47,18 @@ function configurationChecks() {
         present('MAIL_USER');
         present('MAIL_PASSWORD');
     }
+    else if (env.NODE_ENV === 'production') {
+        check('Envoi des e-mails', env.ALLOW_LOG_MAIL_IN_PRODUCTION, env.ALLOW_LOG_MAIL_IN_PRODUCTION
+            ? 'désactivé par dérogation : e-mails seulement journalisés'
+            : 'MAIL_DRIVER=smtp requis, ou ALLOW_LOG_MAIL_IN_PRODUCTION=true');
+    }
+    if (env.NODE_ENV === 'production') {
+        check('APP_URL publique', !env.APP_URL.includes('localhost'), env.APP_URL);
+        check('FRONTEND_URL publique', !env.FRONTEND_URL.includes('localhost'), env.FRONTEND_URL);
+        check('TRUST_PROXY', env.TRUST_PROXY !== false, env.TRUST_PROXY === false
+            ? 'false : mettez TRUST_PROXY=1 derrière le proxy Render'
+            : String(env.TRUST_PROXY));
+    }
     check('AUTH_EXPOSE_DEBUG_TOKENS', env.NODE_ENV !== 'production' || !env.AUTH_EXPOSE_DEBUG_TOKENS, env.AUTH_EXPOSE_DEBUG_TOKENS ? 'true (interdit en production)' : 'false');
     if (env.LIVE_FEATURE_ENABLED) {
         present('LIVEKIT_URL');

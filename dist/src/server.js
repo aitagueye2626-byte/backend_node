@@ -1,6 +1,6 @@
 import { createServer } from 'node:http';
 import { app } from './app.js';
-import { assertSafeProductionConfiguration, env } from './config/env.js';
+import { assertSafeProductionConfiguration, env, productionWarnings, } from './config/env.js';
 import { logger } from './config/logger.js';
 import { connectDatabase, databaseTarget, dialect, disconnectDatabase, } from './database/sequelize.js';
 import { liveService } from './modules/live/live.service.js';
@@ -38,6 +38,9 @@ function connectionHints(target) {
 async function bootstrap() {
     logger.info(startupContext(), 'Configuration de démarrage.');
     assertSafeProductionConfiguration();
+    for (const warning of productionWarnings()) {
+        logger.warn(warning);
+    }
     try {
         await connectDatabase();
     }

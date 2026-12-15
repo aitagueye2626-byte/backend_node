@@ -1,6 +1,10 @@
 import { createServer } from 'node:http'
 import { app } from './app.js'
-import { assertSafeProductionConfiguration, env } from './config/env.js'
+import {
+  assertSafeProductionConfiguration,
+  env,
+  productionWarnings,
+} from './config/env.js'
 import { logger } from './config/logger.js'
 import {
   connectDatabase,
@@ -48,6 +52,9 @@ function connectionHints(target: Record<string, string | number | boolean>): str
 async function bootstrap(): Promise<void> {
   logger.info(startupContext(), 'Configuration de démarrage.')
   assertSafeProductionConfiguration()
+  for (const warning of productionWarnings()) {
+    logger.warn(warning)
+  }
 
   try {
     await connectDatabase()
