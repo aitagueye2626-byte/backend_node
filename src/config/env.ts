@@ -24,12 +24,20 @@ const DEVELOPMENT_REFRESH_SECRET = 'development-refresh-secret-change-me-1234567
 const DOCUMENTED_ACCESS_PLACEHOLDER = 'change-this-access-secret-with-at-least-32-characters'
 const DOCUMENTED_REFRESH_PLACEHOLDER = 'change-this-refresh-secret-with-at-least-32-characters'
 
+// CORS compare l'origine de façon exacte : un slash final dans FRONTEND_URL
+// (« https://front.vercel.app/ ») provoque un refus du navigateur. On normalise.
+const publicUrl = (fallback: string) =>
+  z
+    .url()
+    .transform((value) => value.replace(/\/+$/, ''))
+    .default(fallback)
+
 const envSchema = z.object({
   NODE_ENV: z.enum(['development', 'test', 'production']).default('development'),
   PORT: z.coerce.number().int().positive().default(3000),
   APP_VERSION: z.string().min(1).default('1.0.0'),
-  APP_URL: z.url().default('http://localhost:3000'),
-  FRONTEND_URL: z.url().default('http://localhost:5173'),
+  APP_URL: publicUrl('http://localhost:3000'),
+  FRONTEND_URL: publicUrl('http://localhost:5173'),
   TRUST_PROXY: trustProxy,
   DB_HOST: z.string().default('127.0.0.1'),
   // Pas de défaut ici : le port dépend du dialecte (5432 en PostgreSQL,
