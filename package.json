@@ -28,6 +28,12 @@
     "node": ">=22.12.0"
   },
   "dependencies": {
+    "@types/cors": "^2.8.19",
+    "@types/express": "^5.0.5",
+    "@types/jsonwebtoken": "^9.0.10",
+    "@types/node": "^22.20.5",
+    "@types/nodemailer": "^7.0.2",
+    "@types/swagger-ui-express": "^4.1.8",
     "bcryptjs": "^3.0.2",
     "cors": "^2.8.5",
     "dotenv": "^17.2.3",
@@ -42,22 +48,16 @@
     "pino": "^10.1.0",
     "pino-http": "^11.0.0",
     "sequelize": "^6.37.7",
+    "sequelize-cli": "6.6.2",
     "swagger-ui-express": "^5.0.1",
+    "typescript": "^5.9.3",
     "zod": "^4.1.12"
   },
   "devDependencies": {
-    "@types/cors": "^2.8.19",
-    "@types/express": "^5.0.5",
-    "@types/jsonwebtoken": "^9.0.10",
-    "@types/node": "^22.20.5",
-    "@types/nodemailer": "^7.0.2",
     "@types/supertest": "^6.0.3",
-    "@types/swagger-ui-express": "^4.1.8",
     "@vitest/coverage-v8": "^4.0.8",
-    "sequelize-cli": "6.6.2",
     "supertest": "^7.1.4",
     "tsx": "^4.20.6",
-    "typescript": "^5.9.3",
     "vitest": "^4.0.8"
   },
   "overrides": {
