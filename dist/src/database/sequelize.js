@@ -1,8 +1,11 @@
 import { Sequelize } from 'sequelize';
 import { env } from '../config/env.js';
 import { logger } from '../config/logger.js';
-// En production on utilise PostgreSQL (Supabase) ; en local MySQL.
-// DB_DIALECT permet de forcer l'un ou l'autre si besoin.
+// MySQL est le dialecte historique du projet (modèles, migrations, seeders).
+// PostgreSQL reste possible mais doit être demandé explicitement, via
+// DB_DIALECT=postgres ou une DATABASE_URL en postgres://.
+// Le dialecte n'est plus déduit de NODE_ENV : un déploiement de production
+// visant MySQL tentait Postgres et échouait à la connexion.
 function resolveDialect() {
     const forced = process.env.DB_DIALECT;
     if (forced === 'postgres' || forced === 'mysql')
@@ -12,9 +15,11 @@ function resolveDialect() {
         return 'postgres';
     if (url?.startsWith('mysql'))
         return 'mysql';
-    return env.NODE_ENV === 'production' ? 'postgres' : 'mysql';
+    return 'mysql';
 }
 export const dialect = resolveDialect();
+/** Port effectif : DB_PORT s'il est fourni, sinon celui du dialecte. */
+export const resolvedPort = env.DB_PORT ?? (dialect === 'postgres' ? 5432 : 3306);
 const rawConnectionUrl = process.env.DATABASE_URL;
 // `sslmode` dans l'URL est interprété par pg-connection-string, qui impose alors
 // une vérification du certificat et ignore dialectOptions. On gère le SSL nous-mêmes.
@@ -47,7 +52,7 @@ export const sequelize = connectionUrl
     : new Sequelize(env.DB_NAME, env.DB_USER, env.DB_PASSWORD, {
         dialect,
         host: env.DB_HOST,
-        port: env.DB_PORT,
+        port: resolvedPort,
         logging: env.DB_LOGGING ? (message) => logger.debug(message) : false,
         ...(useSsl ? { dialectOptions } : {}),
         define: { underscored: true, timestamps: true },
@@ -61,7 +66,7 @@ export function databaseTarget() {
             source: 'DATABASE_URL',
             dialect,
             host: parsed.hostname,
-            port: parsed.port || (dialect === 'postgres' ? 5432 : 3306),
+            port: parsed.port || resolvedPort,
             database: parsed.pathname.replace(/^\//, ''),
             ssl: useSsl,
         };
@@ -70,7 +75,7 @@ export function databaseTarget() {
         source: 'DB_*',
         dialect,
         host: env.DB_HOST,
-        port: env.DB_PORT,
+        port: resolvedPort,
         database: env.DB_NAME,
         ssl: useSsl,
     };

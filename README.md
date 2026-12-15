@@ -2,7 +2,7 @@
 
 ## Stack
 
-Node.js 22.12+, TypeScript strict, Express 5, Sequelize 6, MySQL en local et PostgreSQL en production, Zod, JWT, bcryptjs, Nodemailer, Pino, Swagger, Vitest et Supertest.
+Node.js 22.12+, TypeScript strict, Express 5, Sequelize 6, MySQL (PostgreSQL en option), Zod, JWT, bcryptjs, Nodemailer, Pino, Swagger, Vitest et Supertest.
 
 ## Installation
 
@@ -90,15 +90,30 @@ Variables obligatoires en production : `JWT_ACCESS_SECRET` et `JWT_REFRESH_SECRE
 démarrage refuse la configuration sinon, en listant tous les manquements d’un coup.
 
 Connexion à la base, par ordre de priorité : `DB_DIALECT` (`mysql` ou `postgres`), sinon
-le protocole de `DATABASE_URL`, sinon MySQL en développement et PostgreSQL en production.
-Une `DATABASE_URL` Supabase ou Render (`postgres://...?sslmode=require`) suffit à tout
-configurer ; sinon renseignez `DB_HOST`, `DB_PORT`, `DB_NAME`, `DB_USER`, `DB_PASSWORD`
-et `DB_SSL=true` si le serveur impose TLS. Les migrations utilisent exactement la même
-cible que l’API.
+le protocole de `DATABASE_URL`, sinon MySQL. Le dialecte n’est plus déduit de `NODE_ENV` :
+le projet est écrit pour MySQL (modèles, migrations, seeders) et PostgreSQL s’active
+explicitement. Une `DATABASE_URL` (`mysql://…` ou `postgres://…?sslmode=require`) suffit à
+tout configurer ; sinon renseignez `DB_HOST`, `DB_PORT`, `DB_NAME`, `DB_USER`,
+`DB_PASSWORD` et `DB_SSL=true` si le serveur impose TLS. Les migrations utilisent
+exactement la même cible que l’API.
 
 Au moindre échec de démarrage, le log `Configuration de démarrage.` rappelle la cible
 retenue (hôte, port, base, SSL, dialecte — jamais les secrets) et la ligne
 `Impossible de démarrer le serveur.` contient désormais le message d’erreur réel.
+
+### Diagnostic rapide
+
+Dans le Shell Render du service, après `npm run build` :
+
+~~~bash
+npm run doctor        # version compilée (dist/scripts/doctor.js)
+npm run doctor:dev    # en local, sans build, via tsx
+~~~
+
+Le diagnostic vérifie et affiche, sans jamais révéler un secret : la configuration
+(secrets JWT, SMTP, LiveKit), la cible de base retenue, la joignabilité du serveur,
+la présence des tables métier et le nombre de migrations appliquées. Il se termine
+par la liste des points à corriger, et renvoie le code 1 s’il en reste.
 
 `npm run build` compile aussi le script de maintenance. `npm run auth:cleanup` reste donc
 disponible après le prune ; `npm run auth:cleanup:dev` est la variante directe avec `tsx`.

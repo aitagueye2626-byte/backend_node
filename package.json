@@ -22,7 +22,9 @@
     "db:seed:catalog": "sequelize-cli db:seed --seed 20261125000200-course-catalog.cjs --options-path .sequelizerc.cjs",
     "db:reset": "npm run db:drop && npm run db:create && npm run db:migrate && npm run db:seed",
     "auth:cleanup": "node dist/scripts/cleanup-auth-data.js",
-    "auth:cleanup:dev": "tsx scripts/cleanup-auth-data.ts"
+    "auth:cleanup:dev": "tsx scripts/cleanup-auth-data.ts",
+    "doctor": "node dist/scripts/doctor.js",
+    "doctor:dev": "tsx scripts/doctor.ts"
   },
   "engines": {
     "node": ">=22.12.0"

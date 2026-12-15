@@ -27,7 +27,9 @@ const envSchema = z.object({
     FRONTEND_URL: z.url().default('http://localhost:5173'),
     TRUST_PROXY: trustProxy,
     DB_HOST: z.string().default('127.0.0.1'),
-    DB_PORT: z.coerce.number().int().positive().default(3306),
+    // Pas de défaut ici : le port dépend du dialecte (5432 en PostgreSQL,
+    // 3306 en MySQL). Il est résolu dans database/sequelize.ts.
+    DB_PORT: z.coerce.number().int().positive().optional(),
     DB_NAME: z.string().min(1).default('cours_alygne_auth'),
     DB_TEST_NAME: z.string().min(1).default('cours_alygne_auth_test'),
     DB_USER: z.string().min(1).default('root'),

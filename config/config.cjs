@@ -11,7 +11,7 @@ function resolveDialect() {
   if (url && url.startsWith('postgres')) return 'postgres'
   if (url && url.startsWith('mysql')) return 'mysql'
 
-  return process.env.NODE_ENV === 'production' ? 'postgres' : 'mysql'
+  return 'mysql'
 }
 
 const dialect = resolveDialect()

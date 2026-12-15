@@ -26,6 +26,25 @@ function startupContext(): Record<string, unknown> {
   }
 }
 
+/** Pistes concrètes à afficher avec l'erreur de connexion. */
+function connectionHints(target: Record<string, string | number | boolean>): string {
+  const host = String(target.host)
+  const isLocal = host === '127.0.0.1' || host === 'localhost' || host === '::1'
+  const hints: string[] = []
+
+  if (isLocal && !process.env.DATABASE_URL) {
+    hints.push('Aucune base distante configurée : renseignez DATABASE_URL ou les variables DB_*.')
+  }
+  if (!isLocal && dialect === 'postgres' && !target.ssl) {
+    hints.push('Base distante sans TLS : ajoutez DB_SSL=true ou sslmode=require dans DATABASE_URL.')
+  }
+  if (dialect === 'postgres' && !process.env.DB_DIALECT) {
+    hints.push('Postgres a été déduit de DATABASE_URL : ajoutez DB_DIALECT=mysql si la base est MySQL.')
+  }
+
+  return hints.length > 0 ? ` Pistes : ${hints.join(' ')}` : ''
+}
+
 async function bootstrap(): Promise<void> {
   logger.info(startupContext(), 'Configuration de démarrage.')
   assertSafeProductionConfiguration()
@@ -39,7 +58,7 @@ async function bootstrap(): Promise<void> {
         target.database,
       )}, source ${String(target.source)}). Cause : ${
         error instanceof Error ? error.message : String(error)
-      }`,
+      }.${connectionHints(target)}`,
       { cause: error },
     )
   }
