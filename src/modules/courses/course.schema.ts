@@ -45,16 +45,21 @@ export const createModuleSchema = z.object({
   title: z.string().trim().min(3).max(255),
 })
 
+// Un contenu fourni ne peut pas être vide (espaces compris) et doit tenir dans
+// un TEXT. L'absence de contenu reste permise : la colonne est nullable.
+const lessonContentSchema = z
+  .string()
+  .trim()
+  .refine((value) => value.length > 0, {
+    message: 'Le contenu ne doit pas être vide.',
+  })
+  .refine((value) => Buffer.byteLength(value, 'utf8') <= 65_535, {
+    message: 'Le contenu ne doit pas dépasser 65 535 octets.',
+  })
+
 export const createLessonSchema = z.object({
   title: z.string().trim().min(3).max(255),
-  content: z
-    .string()
-    .trim()
-    .optional()
-    .default('')
-    .refine((value) => Buffer.byteLength(value, 'utf8') <= 65_535, {
-      message: 'Le contenu ne doit pas dépasser 65 535 octets.',
-    }),
+  content: lessonContentSchema.optional().default(''),
 })
 
 export type CreateCourseInput = z.infer<typeof createCourseSchema>
