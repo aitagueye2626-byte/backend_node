@@ -17,10 +17,22 @@ import { LiveSession, type LiveAccessMode } from './live-session.model.js'
  */
 export function liveReadiness() {
   const credentialsConfigured = Boolean(env.LIVEKIT_URL && env.LIVEKIT_API_KEY && env.LIVEKIT_API_SECRET)
+
+  // `LIVE_FEATURE_ENABLED` n'est plus une condition d'activation à elle seule :
+  // - valeur absente : mode automatique, le direct suit la présence des clés ;
+  // - `false` explicite : interrupteur d'arrêt, même si les clés existent ;
+  // - `true` : activé, à condition que les clés soient là.
+  // Sans cela, un déploiement correctement configuré en LiveKit restait bloqué
+  // par une variable d'activation oubliée.
+  const flag = process.env.LIVE_FEATURE_ENABLED
+  const autoEnabled = flag === undefined
+  const featureEnabled = flag === 'false' ? false : credentialsConfigured || env.LIVE_FEATURE_ENABLED
+
   return {
-    featureEnabled: env.LIVE_FEATURE_ENABLED,
+    featureEnabled,
     credentialsConfigured,
-    ready: env.LIVE_FEATURE_ENABLED && credentialsConfigured,
+    autoEnabled,
+    ready: featureEnabled && credentialsConfigured,
   }
 }
 

@@ -233,17 +233,18 @@ app.use('/api/live', (request, response, next) => {
     const readiness = liveReadiness();
     if (readiness.ready)
         return next();
+    const error = readiness.credentialsConfigured
+        ? {
+            code: 'LIVE_DISABLED',
+            message: 'Le direct est désactivé sur ce serveur (LIVE_FEATURE_ENABLED=false).',
+        }
+        : {
+            code: 'LIVE_NOT_CONFIGURED',
+            message: 'Le service vidéo n’est pas configuré : renseignez LIVEKIT_URL, LIVEKIT_API_KEY et LIVEKIT_API_SECRET.',
+        };
     return response.status(503).json({
         success: false,
-        error: readiness.featureEnabled
-            ? {
-                code: 'LIVE_NOT_CONFIGURED',
-                message: 'Le direct est activé mais le service vidéo n’est pas configuré : renseignez LIVEKIT_URL, LIVEKIT_API_KEY et LIVEKIT_API_SECRET.',
-            }
-            : {
-                code: 'LIVE_DISABLED',
-                message: 'Le direct n’est pas activé sur ce serveur : définissez LIVE_FEATURE_ENABLED=true puis les clés LiveKit.',
-            },
+        error,
         request_id: response.get('x-request-id'),
         requestId: response.get('x-request-id'),
     });

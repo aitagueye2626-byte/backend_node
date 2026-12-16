@@ -12,7 +12,7 @@ import {
   dialect,
   disconnectDatabase,
 } from './database/sequelize.js'
-import { liveService } from './modules/live/live.service.js'
+import { liveReadiness, liveService } from './modules/live/live.service.js'
 
 function startupContext(): Record<string, unknown> {
   return {
@@ -84,7 +84,7 @@ async function bootstrap(): Promise<void> {
     )
   }
 
-  if (env.LIVE_FEATURE_ENABLED) {
+  if (liveReadiness().ready) {
     const finishExpiredLive = () => {
       void liveService.endScheduledLiveIfDue().catch((error) => {
         logger.error({ error }, 'Impossible de vérifier l’heure de fin du live.')

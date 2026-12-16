@@ -3,7 +3,7 @@ import { app } from './app.js';
 import { assertSafeProductionConfiguration, env, productionWarnings, } from './config/env.js';
 import { logger } from './config/logger.js';
 import { connectDatabase, databaseTarget, dialect, disconnectDatabase, } from './database/sequelize.js';
-import { liveService } from './modules/live/live.service.js';
+import { liveReadiness, liveService } from './modules/live/live.service.js';
 function startupContext() {
     return {
         nodeEnv: env.NODE_ENV,
@@ -57,7 +57,7 @@ async function bootstrap() {
         const cause = error instanceof Error ? error.message : String(error);
         throw new Error(`Connexion ${dialect} impossible sur ${String(target.host)}:${String(target.port)} (base ${String(target.database)}, source ${String(target.source)}). Cause : ${cause}.${connectionHints(target, cause)}`, { cause: error });
     }
-    if (env.LIVE_FEATURE_ENABLED) {
+    if (liveReadiness().ready) {
         const finishExpiredLive = () => {
             void liveService.endScheduledLiveIfDue().catch((error) => {
                 logger.error({ error }, 'Impossible de vérifier l’heure de fin du live.');
