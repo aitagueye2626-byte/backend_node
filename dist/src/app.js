@@ -31,11 +31,12 @@ import { sendSuccess } from './shared/api-response.js';
 // Page affichée quand on ouvre l'URL du service dans un navigateur : sans elle,
 // `/` renvoyait un 404 JSON, ce qui ressemble à une panne pour un humain.
 function landingPage(links) {
-    const rows = [
+    const entries = [
         ['Documentation OpenAPI', links.docs],
         ['État du service', links.health],
         ['État de la base', links.databaseHealth],
-    ]
+    ];
+    const rows = entries
         .map(([label, href]) => `<li><span>${label}</span><a href="${href}">${href.replace(/^https?:\/\//, '')}</a></li>`)
         .join('');
     return `<!doctype html>

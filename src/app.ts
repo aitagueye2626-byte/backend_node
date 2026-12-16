@@ -41,11 +41,13 @@ interface ServiceLinks {
 // Page affichée quand on ouvre l'URL du service dans un navigateur : sans elle,
 // `/` renvoyait un 404 JSON, ce qui ressemble à une panne pour un humain.
 function landingPage(links: ServiceLinks): string {
-  const rows: Array<[string, string]> = [
+  const entries: Array<[string, string]> = [
     ['Documentation OpenAPI', links.docs],
     ['État du service', links.health],
     ['État de la base', links.databaseHealth],
   ]
+
+  const rows = entries
     .map(
       ([label, href]) =>
         `<li><span>${label}</span><a href="${href}">${href.replace(/^https?:\/\//, '')}</a></li>`,
