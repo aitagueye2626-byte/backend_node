@@ -13,6 +13,11 @@
 const DEFAULT_BASE_URL = 'https://backend-node-2b8i.onrender.com'
 const baseUrl = (process.env.API_URL || DEFAULT_BASE_URL).replace(/\/+$/, '')
 
+// --wait : après un git push, Render met quelques minutes à reconstruire. On
+// attend que le nouveau code réponde avant de rendre un verdict définitif.
+const waitFlag = process.argv.includes('--wait')
+const waitSeconds = Number(process.env.LIVE_CHECK_WAIT || 300)
+
 async function probe(path) {
   try {
     const response = await fetch(`${baseUrl}${path}`, { headers: { accept: 'application/json' } })
@@ -27,8 +32,35 @@ function line(symbol, label, detail = '') {
   console.log(`${symbol} ${label}${detail ? ` — ${detail}` : ''}`)
 }
 
+/** Attend que le service expose /api/live/status (nouveau code déployé). */
+async function waitForDeployment() {
+  const deadline = Date.now() + waitSeconds * 1000
+  let attempt = 0
+
+  while (Date.now() < deadline) {
+    attempt += 1
+    const status = await probe('/api/live/status')
+    if (status.status === 200) return true
+    const remaining = Math.max(0, Math.round((deadline - Date.now()) / 1000))
+    console.log(`… attente du redéploiement Render (essai ${attempt}, ${remaining}s restantes)`)
+    await new Promise((resolve) => setTimeout(resolve, 20_000))
+  }
+
+  return false
+}
+
 async function main() {
   console.log(`Diagnostic du direct sur ${baseUrl}\n`)
+
+  if (waitFlag) {
+    const deployed = await waitForDeployment()
+    if (!deployed) {
+      console.log('\n✗ Le service n’expose toujours pas /api/live/status après attente.')
+      console.log('Vérifie dans Render → Events qu’un déploiement a bien démarré après le push.')
+      process.exit(1)
+    }
+    console.log('✓ Nouveau code détecté\n')
+  }
 
   const health = await probe('/api/health')
   if (health.status === 0) {
