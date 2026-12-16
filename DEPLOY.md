@@ -66,10 +66,33 @@ un slash final fait rejeter toutes les requêtes du navigateur.
 À supprimer dès qu'un SMTP existe, et remplacer par `MAIL_DRIVER=smtp` + `MAIL_HOST`, `MAIL_PORT`,
 `MAIL_USER`, `MAIL_PASSWORD`, `MAIL_FROM`. Sans l'un des deux, le démarrage est refusé.
 
-### Optionnelles
+### Direct vidéo (LiveKit)
 
-`LIVE_FEATURE_ENABLED` (`true` pour activer le direct), `LIVEKIT_URL`, `LIVEKIT_API_KEY`,
-`LIVEKIT_API_SECRET`, `RATE_LIMIT_MAX`, `RATE_LIMIT_WINDOW_MS`, `DB_LOGGING`.
+Le module live n'est utilisable que si ces quatre variables existent **sur l'hébergeur** :
+
+| Variable | Valeur |
+|---|---|
+| `LIVE_FEATURE_ENABLED` | `true` |
+| `LIVEKIT_URL` | `wss://<projet>.livekit.cloud` |
+| `LIVEKIT_API_KEY` | clé du projet LiveKit |
+| `LIVEKIT_API_SECRET` | secret associé |
+
+Elles peuvent déjà être présentes dans le `.env` local — un serveur local qui fait
+fonctionner le direct ne prouve rien pour la production : c'est l'environnement Render qui
+compte. Diagnostic immédiat :
+
+```bash
+curl -s https://backend-node-2b8i.onrender.com/api/live/status
+# {"success":true,"data":{"featureEnabled":true,"credentialsConfigured":true,"ready":true}}
+```
+
+Tant que `ready` vaut `false`, les routes `/api/live/*` répondent **503** avec le code
+`LIVE_DISABLED` (variable absente) ou `LIVE_NOT_CONFIGURED` (clés manquantes), et le front
+masque l'entrée de menu en affichant l'état correspondant.
+
+### Autres optionnelles
+
+`RATE_LIMIT_MAX`, `RATE_LIMIT_WINDOW_MS`, `DB_LOGGING`.
 
 ### Alternative : une seule variable
 
