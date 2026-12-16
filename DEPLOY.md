@@ -156,7 +156,29 @@ pré-vérifiés.
 
 > Un `git push` ne garantit pas qu'un nouveau build soit produit : si le déploiement en ligne porte
 > un ancien commit, l'ancien bundle continue d'être servi. Vercel → *Deployments* indique le commit
-> et le statut ; en dernier recours, depuis `React/` : `npx vercel --prod`.
+> et le statut.
+
+### Déploiement en ligne de commande
+
+Le projet Vercel du front est `cours-en-ligne`, framework `vite`, **Root Directory = `React`**. Un
+déploiement non interactif se lance **depuis la racine du dépôt**, jamais depuis `React/` : la CLI
+ajoute elle-même le Root Directory et chercherait `React/React`.
+
+```bash
+cd frontend                                     # racine du dépôt, pas React/
+VERCEL_ORG_ID=team_<id> VERCEL_PROJECT_ID=prj_<id> \
+  npx -y vercel@latest deploy --prod --yes --archive=tgz --token="$VERCEL_TOKEN"
+```
+
+Un déploiement réussi affiche `▲ Aliased https://cours-en-ligne-silk.vercel.app`. Contrôle :
+
+```bash
+curl -s https://cours-en-ligne-silk.vercel.app/ | grep -oE '/assets/[^"]+\.js' | head -1
+# l'asset doit contenir backend-node-2b8i.onrender.com, et /login doit répondre 200
+```
+
+Un token Vercel (`vcp_…`) donne les droits du compte : à révoquer dès qu'il a servi (*Account
+Settings → Tokens → Revoke*), et à ne jamais écrire dans un fichier du dépôt.
 
 `src/config/api.js` centralise l'URL : `VITE_API_URL` si définie, sinon l'API de production. Un build
 sans variable reste donc fonctionnel, contrairement à un placeholder codé en dur.
