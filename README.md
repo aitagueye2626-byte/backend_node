@@ -73,6 +73,10 @@ AUTH_EXPOSE_DEBUG_TOKENS=true ajoute les tokens à la réponse en développement
 
 ## Déploiement
 
+Le déploiement réel (Render + Vercel + Supabase) est documenté en détail dans
+[DEPLOY.md](./DEPLOY.md) : variables d'environnement exactes, pooler Supabase, migrations,
+configuration du front et table de dépannage des erreurs déjà rencontrées.
+
 ~~~bash
 npm ci
 npm run build
