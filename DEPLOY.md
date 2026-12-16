@@ -199,6 +199,7 @@ tables métier et migrations appliquées, puis renvoie le code 1 s'il reste des 
 | insérer `scheduled` dans `live_sessions` échoue | ENUM PostgreSQL non extensible par `changeColumn` | `ALTER TYPE … ADD VALUE IF NOT EXISTS 'scheduled'` |
 | `Routes HEAD / introuvable` sur `/` | pas de route racine (normal) | utiliser `/api/health` ou `/api/docs` |
 | CORS refusé dans le navigateur | `FRONTEND_URL` avec `/` final ou origine différente | origine exacte, sans slash, puis Save |
+| `Impossible de charger les cours pour le moment.` (catalogue vide) | **bundle Vercel obsolète** : il appelle encore `your-backend-name.onrender.com/api`, hôte inexistant, donc le `fetch` échoue et le `catch` affiche ce message. L'API, elle, répond normalement | vérifier le bundle réellement servi (§5), puis Vercel → Deployments → *Redeploy* en décochant *Use existing build cache* |
 | `Key (id)=(…) already exists` après un seed | ids imposés → séquence désynchronisée | laisser la base générer les ids ; resynchroniser avec `setval(pg_get_serial_sequence(...), max(id)+1, false)` |
 
 ---
