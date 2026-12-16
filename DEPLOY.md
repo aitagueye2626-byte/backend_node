@@ -150,6 +150,13 @@ pré-vérifiés.
 3. **Redeploy** : Vite inscrit la valeur au moment du build.
 4. L'origine `https://cours-en-ligne-silk.vercel.app` doit correspondre **exactement** à
    `FRONTEND_URL` côté API (pas de slash, `www` identique).
+5. **Routage SPA** : l'application utilise `BrowserRouter`. Sans réécriture, ouvrir ou recharger
+   `/login` renvoie un 404 de Vercel. `vercel.json` (à la racine du dépôt et dans `React/`) réécrit
+   toute route vers `index.html` ; les fichiers de `assets/` restent servis normalement.
+
+> Un `git push` ne garantit pas qu'un nouveau build soit produit : si le déploiement en ligne porte
+> un ancien commit, l'ancien bundle continue d'être servi. Vercel → *Deployments* indique le commit
+> et le statut ; en dernier recours, depuis `React/` : `npx vercel --prod`.
 
 `src/config/api.js` centralise l'URL : `VITE_API_URL` si définie, sinon l'API de production. Un build
 sans variable reste donc fonctionnel, contrairement à un placeholder codé en dur.
