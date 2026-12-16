@@ -72,10 +72,23 @@ Le module live n'est utilisable que si ces quatre variables existent **sur l'hé
 
 | Variable | Valeur |
 |---|---|
-| `LIVE_FEATURE_ENABLED` | `true` |
 | `LIVEKIT_URL` | `wss://<projet>.livekit.cloud` |
 | `LIVEKIT_API_KEY` | clé du projet LiveKit |
 | `LIVEKIT_API_SECRET` | secret associé |
+| `LIVE_FEATURE_ENABLED` | **facultative** — voir ci-dessous |
+
+`LIVE_FEATURE_ENABLED` n'est pas une condition d'activation à elle seule :
+
+| Valeur | Effet |
+|---|---|
+| absente | mode automatique : le direct s'active dès que les trois clés LiveKit sont présentes |
+| `false` | interrupteur d'arrêt, même si les clés existent |
+| `true` | activé (les clés restent obligatoires) |
+
+Conséquence pratique : une variable `LIVE_FEATURE_ENABLED=false` traîne souvent dans un
+environnement alors que les clés sont correctement renseignées — le direct reste alors coupé et
+`/api/live/status` renvoie `featureEnabled: false, credentialsConfigured: true, autoEnabled: false`.
+C'est le signe qu'il faut passer la variable à `true` **ou la supprimer**.
 
 Elles peuvent déjà être présentes dans le `.env` local — un serveur local qui fait
 fonctionner le direct ne prouve rien pour la production : c'est l'environnement Render qui

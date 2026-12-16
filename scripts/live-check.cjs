@@ -40,7 +40,9 @@ async function waitForDeployment() {
   while (Date.now() < deadline) {
     attempt += 1
     const status = await probe('/api/live/status')
-    if (status.status === 200) return true
+    // autoEnabled n'apparaît qu'à partir de la version qui déduit l'activation
+    // des clés LiveKit : c'est le marqueur du déploiement attendu.
+    if (status.status === 200 && status.body?.data?.autoEnabled !== undefined) return true
     const remaining = Math.max(0, Math.round((deadline - Date.now()) / 1000))
     console.log(`… attente du redéploiement Render (essai ${attempt}, ${remaining}s restantes)`)
     await new Promise((resolve) => setTimeout(resolve, 20_000))
@@ -80,15 +82,19 @@ async function main() {
   let advice = ''
 
   if (status.status === 200 && status.body?.data) {
-    const { featureEnabled, credentialsConfigured, ready } = status.body.data
-    line(featureEnabled ? '✓' : '✗', 'LIVE_FEATURE_ENABLED', featureEnabled ? 'pris en compte' : 'absent ou false')
+    const { featureEnabled, credentialsConfigured, ready, autoEnabled } = status.body.data
+    if (autoEnabled) {
+      line(featureEnabled ? '✓' : '•', 'LIVE_FEATURE_ENABLED', 'non définie : mode automatique, le direct suit les clés LiveKit')
+    } else {
+      line(featureEnabled ? '✓' : '✗', 'LIVE_FEATURE_ENABLED', featureEnabled ? 'true' : 'false (interrupteur d’arrêt)')
+    }
     line(credentialsConfigured ? '✓' : '✗', 'Clés LiveKit', credentialsConfigured ? 'présentes' : 'manquantes (LIVEKIT_URL, LIVEKIT_API_KEY, LIVEKIT_API_SECRET)')
 
     if (ready) {
       verdict = 'opérationnel'
     } else if (!featureEnabled) {
       verdict = 'désactivé'
-      advice = 'Définis LIVE_FEATURE_ENABLED=true sur le service Render, puis redéploie (Manual Deploy).'
+      advice = 'Retire LIVE_FEATURE_ENABLED=false du service Render (ou mets true), puis redéploie.'
     } else {
       verdict = 'mal configuré'
       advice = 'Renseigne les trois variables LiveKit sur le service Render, puis redéploie.'
