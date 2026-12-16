@@ -20,6 +20,7 @@ import { demoRouter } from './modules/demo/demo.routes.js';
 import { userRouter } from './modules/users/user.routes.js';
 import { courseRouter } from './modules/courses/course.routes.js';
 import { enrollmentRouter } from './modules/enrollments/enrollment.routes.js';
+import { liveReadiness } from './modules/live/live.service.js';
 import { liveRouter } from './modules/live/live.routes.js';
 import { EnrollmentController } from './modules/enrollments/enrollment.controller.js';
 import { Op } from 'sequelize';
@@ -224,8 +225,29 @@ app.use('/api/users', userRouter);
 app.use('/api/demo', demoRouter);
 app.use('/api/courses', courseRouter);
 app.use('/api/enrollments', enrollmentRouter);
-if (env.LIVE_FEATURE_ENABLED)
-    app.use('/api/live', liveRouter);
+// Le module direct est toujours monté : quand il n'est pas prêt, on répond 503
+// avec la cause exacte, au lieu d'un 404 « route introuvable » qui laisse croire
+// à un bug de l'application.
+app.get('/api/live/status', (_request, response) => sendSuccess(response, liveReadiness()));
+app.use('/api/live', (request, response, next) => {
+    const readiness = liveReadiness();
+    if (readiness.ready)
+        return next();
+    return response.status(503).json({
+        success: false,
+        error: readiness.featureEnabled
+            ? {
+                code: 'LIVE_NOT_CONFIGURED',
+                message: 'Le direct est activé mais le service vidéo n’est pas configuré : renseignez LIVEKIT_URL, LIVEKIT_API_KEY et LIVEKIT_API_SECRET.',
+            }
+            : {
+                code: 'LIVE_DISABLED',
+                message: 'Le direct n’est pas activé sur ce serveur : définissez LIVE_FEATURE_ENABLED=true puis les clés LiveKit.',
+            },
+        request_id: response.get('x-request-id'),
+        requestId: response.get('x-request-id'),
+    });
+}, liveRouter);
 app.use(notFound);
 app.use(errorHandler);
 //# sourceMappingURL=app.js.map

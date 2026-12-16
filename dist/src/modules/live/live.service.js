@@ -9,6 +9,19 @@ import { Enrollment } from '../enrollments/enrollment.model.js';
 import { User } from '../users/user.model.js';
 import { LiveJoinRequest } from './live-join-request.model.js';
 import { LiveSession } from './live-session.model.js';
+/**
+ * État de la fonctionnalité direct, sans jamais exposer de secret : permet à
+ * l'API et au front de distinguer « pas activée » de « mal configurée » au lieu
+ * de renvoyer une route introuvable.
+ */
+export function liveReadiness() {
+    const credentialsConfigured = Boolean(env.LIVEKIT_URL && env.LIVEKIT_API_KEY && env.LIVEKIT_API_SECRET);
+    return {
+        featureEnabled: env.LIVE_FEATURE_ENABLED,
+        credentialsConfigured,
+        ready: env.LIVE_FEATURE_ENABLED && credentialsConfigured,
+    };
+}
 export class LiveService {
     getRoomClient() {
         if (!env.LIVEKIT_URL || !env.LIVEKIT_API_KEY || !env.LIVEKIT_API_SECRET) {
