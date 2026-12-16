@@ -28,6 +28,65 @@ import { User } from './modules/users/user.model.js';
 import { COURSE_CATEGORIES } from './modules/courses/course.model.js';
 import { asyncHandler } from './shared/async-handler.js';
 import { sendSuccess } from './shared/api-response.js';
+// Page affichée quand on ouvre l'URL du service dans un navigateur : sans elle,
+// `/` renvoyait un 404 JSON, ce qui ressemble à une panne pour un humain.
+function landingPage(links) {
+    const rows = [
+        ['Documentation OpenAPI', links.docs],
+        ['État du service', links.health],
+        ['État de la base', links.databaseHealth],
+    ]
+        .map(([label, href]) => `<li><span>${label}</span><a href="${href}">${href.replace(/^https?:\/\//, '')}</a></li>`)
+        .join('');
+    return `<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Cours-Alygne Auth API</title>
+<style>
+  :root { color-scheme: light dark; }
+  * { box-sizing: border-box; }
+  body {
+    margin: 0; min-height: 100vh; display: grid; place-items: center; padding: 32px;
+    font: 16px/1.5 ui-sans-serif, system-ui, -apple-system, "Segoe UI", sans-serif;
+    background: #f8fafc; color: #0f172a;
+  }
+  main { width: 100%; max-width: 560px; }
+  p.eyebrow {
+    margin: 0 0 8px; font: 600 12px/1 ui-monospace, SFMono-Regular, Menlo, monospace;
+    letter-spacing: .12em; text-transform: uppercase; color: #64748b;
+  }
+  h1 { margin: 0 0 4px; font-size: 28px; letter-spacing: -.02em; }
+  p.lead { margin: 0 0 28px; color: #475569; }
+  ul { list-style: none; margin: 0; padding: 0; border-top: 1px solid #e2e8f0; }
+  li {
+    display: flex; justify-content: space-between; gap: 16px; flex-wrap: wrap;
+    padding: 14px 0; border-bottom: 1px solid #e2e8f0;
+  }
+  li span { color: #475569; }
+  a { color: #1d4ed8; text-decoration: none; font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: 14px; }
+  a:hover { text-decoration: underline; }
+  footer { margin-top: 24px; font-size: 13px; color: #64748b; }
+  @media (prefers-color-scheme: dark) {
+    body { background: #0b1120; color: #e2e8f0; }
+    p.lead, li span, footer { color: #94a3b8; }
+    ul, li { border-color: #1e293b; }
+    a { color: #93c5fd; }
+  }
+</style>
+</head>
+<body>
+<main>
+  <p class="eyebrow">API · v${links.version} · ${links.environment}</p>
+  <h1>Cours-Alygne Auth API</h1>
+  <p class="lead">Service d'authentification et de catalogue. Les routes sont exposées sous <code>/api</code>.</p>
+  <ul>${rows}</ul>
+  <footer>Réponse JSON disponible avec <code>Accept: application/json</code>.</footer>
+</main>
+</body>
+</html>`;
+}
 initializeModels();
 export const app = express();
 app.disable('x-powered-by');
@@ -46,6 +105,24 @@ app.use(createRateLimiter({
     keyGenerator: generalRateLimitKey,
 }));
 app.use(express.static(publicDirectory));
+app.get('/', (request, response) => {
+    const baseUrl = env.APP_URL.replace(/\/+$/, '');
+    const links = {
+        version: env.APP_VERSION,
+        environment: env.NODE_ENV,
+        docs: `${baseUrl}/api/docs`,
+        health: `${baseUrl}/api/health`,
+        databaseHealth: `${baseUrl}/api/health/database`,
+    };
+    if (request.accepts(['json', 'html']) === 'html') {
+        return response.type('html').send(landingPage(links));
+    }
+    return sendSuccess(response, {
+        service: 'cours-alygne-auth-api',
+        status: 'ok',
+        ...links,
+    });
+});
 app.get('/api/health', (_request, response) => sendSuccess(response, {
     status: 'ok',
     uptime_seconds: Math.round(process.uptime()),
