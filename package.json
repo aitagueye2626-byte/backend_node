@@ -24,7 +24,8 @@
     "auth:cleanup": "node dist/scripts/cleanup-auth-data.js",
     "auth:cleanup:dev": "tsx scripts/cleanup-auth-data.ts",
     "doctor": "node dist/scripts/doctor.js",
-    "doctor:dev": "tsx scripts/doctor.ts"
+    "doctor:dev": "tsx scripts/doctor.ts",
+    "live:check": "node scripts/live-check.cjs"
   },
   "engines": {
     "node": ">=22.12.0"

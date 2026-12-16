@@ -90,6 +90,22 @@ Tant que `ready` vaut `false`, les routes `/api/live/*` répondent **503** avec 
 `LIVE_DISABLED` (variable absente) ou `LIVE_NOT_CONFIGURED` (clés manquantes), et le front
 masque l'entrée de menu en affichant l'état correspondant.
 
+Diagnostic en une commande, sans Shell et sans jeton :
+
+```bash
+npm run live:check
+# • Service démarré — 2026-12-16T00:19:29Z (uptime 76 min)
+# ✗ /api/live/status — absent : le serveur exécute une version antérieure du code
+# ✗ Module live absent — le routeur n'est pas monté : la variable n'était pas true au démarrage
+# Verdict : code antérieur
+```
+
+Le script distingue les trois causes possibles : code trop ancien (404 sur `/api/live/status`),
+variable absente au démarrage (404 sur `/api/live/current`), module monté mais clés LiveKit
+manquantes (503 avec un code explicite). Il renvoie le code 1 tant que le direct n'est pas
+opérationnel, et affiche l'heure de démarrage du service pour recouper avec un `Save` dans Render :
+un service qui n'a pas redémarré n'a pas pris les nouvelles variables.
+
 ### Autres optionnelles
 
 `RATE_LIMIT_MAX`, `RATE_LIMIT_WINDOW_MS`, `DB_LOGGING`.
